@@ -43,14 +43,15 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
 
   // Determine active state based on pathname or prop
   const isQuizActive = pathname?.startsWith("/quiz");
-  const isSessionsActive = activeTab === "sessions" || (!isQuizActive && pathname === "/dashboard");
+  const isSettingsActive = pathname?.startsWith("/settings");
+  const isSessionsActive = activeTab === "sessions" || (!isQuizActive && !isSettingsActive && pathname === "/dashboard");
   const isResumeActive = activeTab === "resume";
 
   const handleSessionsClick = () => {
     if (onTabChange) {
       onTabChange("sessions");
     } else {
-      router.push("/dashboard");
+      router.push("/dashboard?tab=sessions");
     }
   };
 
@@ -58,7 +59,7 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
     if (onTabChange) {
       onTabChange("resume");
     } else {
-      router.push("/dashboard");
+      router.push("/dashboard?tab=resume");
     }
   };
 
@@ -131,7 +132,12 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
             {!isCollapsed && <span className="text-sm font-medium">Zenith</span>}
           </button>
           <button
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
+            onClick={() => router.push("/settings")}
+            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+              isSettingsActive
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            }`}
             title="Settings"
           >
             <Settings className="h-4 w-4 flex-shrink-0" />
