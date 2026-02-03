@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { formatRelativeDate, formatShortDuration } from "@/lib/format-utils";
 
 // Interview types
 const interviewTypes = [
@@ -80,7 +81,20 @@ const voices = [
 ];
 
 export default function DashboardPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    }>
+      <DashboardContent />
+    </Suspense>
+  );
+}
+
+function DashboardContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: session, isPending: isSessionLoading } = authClient.useSession();
   const [commandOpen, setCommandOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -91,7 +105,10 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
-  const [activeTab, setActiveTab] = useState<"sessions" | "resume">("sessions");
+  const [activeTab, setActiveTab] = useState<"sessions" | "resume">(() => {
+    const tab = searchParams.get("tab");
+    return tab === "resume" ? "resume" : "sessions";
+  });
 
   // Resume optimizer state
   const [resumeFile, setResumeFile] = useState<File | null>(null);
@@ -241,27 +258,6 @@ export default function DashboardPage() {
     enabled: !!session?.user,
   });
 
-  // Helper function to format date
-  const formatDate = (date: string) => {
-    const d = new Date(date);
-    const now = new Date();
-    const diff = now.getTime() - d.getTime();
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-    if (days === 0) return "Today";
-    if (days === 1) return "Yesterday";
-    if (days < 7) return `${days} days ago`;
-    return d.toLocaleDateString();
-  };
-
-  // Helper function to format duration
-  const formatDuration = (ms: number | null) => {
-    if (!ms) return "N/A";
-    const minutes = Math.floor(ms / 60000);
-    if (minutes < 1) return "< 1 min";
-    return `${minutes} min`;
-  };
-
   // Transform and filter sessions
   const recentSessions = (sessionsData?.sessions || []).map((s: {
     id: string;
@@ -275,8 +271,8 @@ export default function DashboardPage() {
     name: s.name,
     type: s.interviewType,
     status: s.status,
-    date: formatDate(s.startedAt),
-    duration: formatDuration(s.durationMs),
+    date: formatRelativeDate(s.startedAt),
+    duration: formatShortDuration(s.durationMs),
   }));
 
   // Filter sessions
@@ -318,7 +314,7 @@ export default function DashboardPage() {
             ))}
           </CommandGroup>
           <CommandGroup heading="Navigation">
-            <CommandItem>
+            <CommandItem onSelect={() => { router.push("/settings"); setCommandOpen(false); }}>
               <Settings className="mr-2 h-4 w-4" />
               Settings
             </CommandItem>
